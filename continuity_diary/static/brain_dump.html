@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Continuity Diary — Brain Dump snapshot</title>
+<style>
+*{box-sizing:border-box}body{margin:24px auto;padding:0 24px;max-width:1600px;font:15px/1.5 system-ui,sans-serif;color:#20252b;background:#f8f9fb}h1{margin:0;font-size:25px}p{margin:7px 0}small{color:#58636e;overflow-wrap:anywhere}button,input,select{font:inherit;padding:8px 12px;border:1px solid #aab3be;border-radius:5px;background:white;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}input{flex:1;min-width:220px}.controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.results{overflow:auto;max-height:70vh;background:white;border:1px solid #d7dce2;border-radius:6px}table{border-collapse:collapse;width:100%}th,td{padding:10px 12px;vertical-align:top;text-align:left;border-bottom:1px solid #d7dce2;white-space:pre-wrap;overflow-wrap:anywhere;min-width:130px;max-width:640px}th{position:sticky;top:0;background:#e8edf3;z-index:1}th:first-child,td:first-child{min-width:55px;width:55px;color:#59636e}td details{min-width:240px}summary{cursor:pointer}footer{display:flex;align-items:center;gap:10px;margin:12px 0}#count{flex:1}#notice{font-weight:600}.hidden{display:none}
+</style>
+<h1>Brain Dump — local snapshot</h1>
+<p id="notice">Read-only copy. The live Google Sheet remains authoritative.</p>
+<small id="source"></small>
+<div class="controls"><select id="tab" aria-label="Sheet"></select><input id="query" type="search" placeholder="Search across cell text…" aria-label="Search rows"><button id="download">Export snapshot JSON</button></div>
+<p id="description"></p><div class="results"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<footer><span id="count" aria-live="polite"></span><button id="prev">Previous</button><button id="next">Next</button></footer>
+<script type="application/json" id="snapshot">__SNAPSHOT_DATA__</script>
+<script>
+'use strict';
+const snapshot=JSON.parse(document.getElementById('snapshot').textContent), $=id=>document.getElementById(id), pageSize=50;
+const names=Object.keys(snapshot.tabs), descriptions={CURRENT:'Last-known active state at snapshot time; verify against the live Sheet for freshness.',LEDGER:'Dated history, decisions and source pointers.', 'START HERE':'Workflow instructions as captured.',brain_dump_legacy_archive:'Original historical archive rows; not current obligations.'};
+let page=0;
+function cellText(v){return v===null||v===undefined?'':String(v)}
+function matchingRows(rows,query){const q=query.trim().toLowerCase();return rows.slice(1).map((cells,i)=>({row:i+2,cells})).filter(r=>r.cells.some(v=>cellText(v).trim())&&(!q||r.cells.some(v=>cellText(v).toLowerCase().includes(q))))}
+function addCell(row,tag,value){const el=document.createElement(tag), text=cellText(value); if(tag==='td'&&text.length>320){const detail=document.createElement('details'), summary=document.createElement('summary');summary.textContent=text.slice(0,280)+'…';const body=document.createElement('div');body.textContent=text;detail.append(summary,body);el.append(detail)}else el.textContent=text;row.append(el)}
+function render(){const name=$('tab').value,rows=snapshot.tabs[name],matches=matchingRows(rows,$('query').value),pages=Math.max(1,Math.ceil(matches.length/pageSize));page=Math.min(page,pages-1);$('description').textContent=descriptions[name];$('head').replaceChildren();$('body').replaceChildren();const header=document.createElement('tr');addCell(header,'th','Row');const width=rows.reduce((n,r)=>Math.max(n,r.length),0);for(let i=0;i<width;i++)addCell(header,'th',rows[0][i]||`Column ${i+1}`);$('head').append(header);for(const result of matches.slice(page*pageSize,(page+1)*pageSize)){const tr=document.createElement('tr');addCell(tr,'td',result.row);for(let i=0;i<width;i++)addCell(tr,'td',result.cells[i]);$('body').append(tr)}$('count').textContent=matches.length?`${page*pageSize+1}–${Math.min((page+1)*pageSize,matches.length)} of ${matches.length} matching rows (blank rows hidden)`:'No matching rows';$('prev').disabled=page===0;$('next').disabled=page+1>=pages}
+$('source').textContent=`Source: ${snapshot.source_name} · Viewer generated: ${snapshot.generated_at_utc} · SHA-256: ${snapshot.source_sha256}`;
+for(const name of names){const o=document.createElement('option');o.value=name;o.textContent=name;$('tab').append(o)}
+$('tab').onchange=$('query').oninput=()=>{page=0;render()};$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='brain_dump_snapshot.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};render();
+</script></html>
