@@ -51,7 +51,7 @@ def _marker_replacement(match: re.Match[str]) -> str:
     return ""
 
 
-def clean_display_text(text: str) -> str:
+def clean_display_text(text: str, *, preserve_layout: bool = False) -> str:
     """Interpret export-only markup for the normal human-readable reader view."""
     if not text:
         return ""
@@ -60,6 +60,8 @@ def clean_display_text(text: str) -> str:
     # but remove the wrapper so the reader resembles the original ChatGPT surface.
     cleaned = re.sub(r":::writing\{[^}\n]*\}", "", cleaned)
     cleaned = re.sub(r"(?m)^\s*:::\s*$", "", cleaned)
+    if preserve_layout:
+        return cleaned.strip("\r\n")
     cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
     cleaned = re.sub(r" {2,}", " ", cleaned)
     # Removing a standalone UI token can leave blank table cells/paragraphs. Keep
@@ -320,6 +322,7 @@ def search_conversations_page(
     visible_only: bool = False,
     match_any: bool = False,
     count_matches: bool = True,
+    prefer_title: bool = False,
 ) -> tuple[list[ConversationHit], int]:
     """Return one page of conversation hits plus the full matching count.
 
@@ -367,7 +370,7 @@ def search_conversations_page(
         total = conn.execute(
             f"""SELECT COUNT(DISTINCT f.conversation_id)
                  FROM message_fts f
-                 JOIN messages m ON m.message_id=f.message_id
+                 JOIN messages m ON m.conversation_id=f.conversation_id AND m.message_id=f.message_id
                  WHERE message_fts MATCH ? {active_clause}""",
             (fts_query,),
         ).fetchone()[0] if count_matches else 0
@@ -385,24 +388,35 @@ def search_conversations_page(
         else:
             direction = "DESC" if reverse else "ASC"
 
-        order = f"{expr} {direction}, result_id"
+        title_order = bool(prefer_title and sort_column is None)
+        title_cte = ""
+        title_rank = ""
+        bindings = (fts_query,)
+        if title_order:
+            title_cte = """title_matches AS MATERIALIZED (
+                SELECT DISTINCT conversation_id FROM message_fts WHERE message_fts MATCH ?
+            ), """
+            title_rank = """, EXISTS (SELECT 1 FROM title_matches t
+                                      WHERE t.conversation_id=r.conversation_id) AS title_match"""
+            bindings += (f"title : ({_fts_query(query)})",)
+        order = ("title_match DESC, " if title_order else "") + f"{expr} {direction}, result_id"
         snippet = "snippet(message_fts,0,'[',']',' … ',30)"
         if sort_column == "snippet":
             early_snippet = f", {snippet} AS snippet"
             page_snippet = "snippet"
-            parameters = (fts_query, limit, offset)
+            parameters = (*bindings, limit, offset)
         else:
             early_snippet = ""
             page_snippet = f"""(SELECT {snippet} FROM message_fts
                               WHERE message_fts MATCH ? AND rowid=selected.fts_rowid)"""
-            parameters = (fts_query, limit, offset, fts_query)
+            parameters = (*bindings, limit, offset, fts_query)
 
         rows = conn.execute(
             f"""WITH matches AS MATERIALIZED (
                     SELECT f.rowid AS fts_rowid, f.conversation_id, f.message_id, f.role, rank
                            {early_snippet}
                     FROM message_fts f
-                    JOIN messages m ON m.message_id=f.message_id
+                    JOIN messages m ON m.conversation_id=f.conversation_id AND m.message_id=f.message_id
                     WHERE message_fts MATCH ? {active_clause}
                  ), ranked AS (
                     SELECT *,
@@ -410,16 +424,16 @@ def search_conversations_page(
                                PARTITION BY conversation_id ORDER BY rank, fts_rowid
                            ) AS rn
                     FROM matches
-                 ), selected AS MATERIALIZED (
+                 ), {title_cte}selected AS MATERIALIZED (
                     SELECT r.*, r.conversation_id AS result_id,
                            COALESCE(c.title,'Untitled conversation') AS display_title,
                            c.update_time AS conversation_updated, c.create_time AS conversation_created,
                            (SELECT COUNT(*) FROM messages om
                             WHERE om.conversation_id=r.conversation_id AND om.active_path=0) AS off_count,
-                           m.content_type, m.content_json
+                           m.content_type, m.content_json {title_rank}
                     FROM ranked r
                     JOIN conversations c ON c.conversation_id=r.conversation_id
-                    JOIN messages m ON m.message_id=r.message_id
+                    JOIN messages m ON m.conversation_id=r.conversation_id AND m.message_id=r.message_id
                     WHERE r.rn=1
                     ORDER BY {order}
                     LIMIT ? OFFSET ?
@@ -506,7 +520,7 @@ def search_conversations(
                             bm25(message_fts) AS rank
                      FROM message_fts f
                      JOIN conversations c ON c.conversation_id=f.conversation_id
-                     JOIN messages m ON m.message_id=f.message_id
+                     JOIN messages m ON m.conversation_id=f.conversation_id AND m.message_id=f.message_id
                      WHERE message_fts MATCH ? {active_clause}
                      ORDER BY rank""",
                 (fts_query,),

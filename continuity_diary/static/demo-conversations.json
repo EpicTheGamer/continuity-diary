@@ -1,0 +1,434 @@
+[
+  {
+    "title": "Harbor Lantern · Choosing a venue",
+    "conversation_id": "fictional-harbor-concept",
+    "id": "fictional-harbor-concept",
+    "create_time": 1748872800.0,
+    "update_time": 1748872980.0,
+    "current_node": "fictional-harbor-concept-3",
+    "mapping": {
+      "fictional-harbor-concept-root": {
+        "id": "fictional-harbor-concept-root",
+        "parent": null,
+        "children": [
+          "fictional-harbor-concept-1"
+        ],
+        "message": null
+      },
+      "fictional-harbor-concept-1": {
+        "id": "fictional-harbor-concept-1",
+        "parent": "fictional-harbor-concept-root",
+        "children": [
+          "fictional-harbor-concept-2"
+        ],
+        "message": {
+          "id": "fictional-harbor-concept-1",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1748872860.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "I want to plan a small Harbor Lantern exhibition where neighbors can bring a paper lantern and tell the story behind it. Could we keep it simple?"
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-concept-2": {
+        "id": "fictional-harbor-concept-2",
+        "parent": "fictional-harbor-concept-1",
+        "children": [
+          "fictional-harbor-concept-3"
+        ],
+        "message": {
+          "id": "fictional-harbor-concept-2",
+          "author": {
+            "role": "assistant",
+            "name": null
+          },
+          "create_time": 1748872920.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "# Start with a small format\n\nUse a single evening and three short story slots.\n\n- Ask the library for folding chairs.\n- Keep a clear route to the entrance.\n- Pick a rain plan before inviting people."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-concept-3": {
+        "id": "fictional-harbor-concept-3",
+        "parent": "fictional-harbor-concept-2",
+        "children": [],
+        "message": {
+          "id": "fictional-harbor-concept-3",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1748872980.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "We decided Harbor Lantern would start on the library terrace. I need to reserve the library terrace by 2025-06-05."
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    },
+    "is_archived": false
+  },
+  {
+    "title": "Harbor Lantern · Rain plan and venue switch",
+    "conversation_id": "fictional-harbor-rain",
+    "id": "fictional-harbor-rain",
+    "create_time": 1749218400.0,
+    "update_time": 1749218580.0,
+    "current_node": "fictional-harbor-rain-3",
+    "mapping": {
+      "fictional-harbor-rain-root": {
+        "id": "fictional-harbor-rain-root",
+        "parent": null,
+        "children": [
+          "fictional-harbor-rain-1"
+        ],
+        "message": null
+      },
+      "fictional-harbor-rain-1": {
+        "id": "fictional-harbor-rain-1",
+        "parent": "fictional-harbor-rain-root",
+        "children": [
+          "fictional-harbor-rain-2"
+        ],
+        "message": {
+          "id": "fictional-harbor-rain-1",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1749218460.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "The terrace closes early in June and there's a rain warning. Actually, Harbor Lantern will use North Pier Hall instead of the library terrace. The hall booking email was confirmed this morning."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-rain-2": {
+        "id": "fictional-harbor-rain-2",
+        "parent": "fictional-harbor-rain-1",
+        "children": [
+          "fictional-harbor-rain-3"
+        ],
+        "message": {
+          "id": "fictional-harbor-rain-2",
+          "author": {
+            "role": "assistant",
+            "name": null
+          },
+          "create_time": 1749218520.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "# The venue changed\n\n**North Pier Hall** replaces the terrace. Tell volunteers which entrance to use.\n\n| Detail | Before | After |\n| --- | --- | --- |\n| Venue | Library terrace | North Pier Hall |\n| Entrance | Garden gate | Pier doors |\n| Rain plan | Undecided | Indoor venue |\n\n_The printing deadline still needs a separate check._"
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-rain-3": {
+        "id": "fictional-harbor-rain-3",
+        "parent": "fictional-harbor-rain-2",
+        "children": [],
+        "message": {
+          "id": "fictional-harbor-rain-3",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1749218580.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "I cancelled the Harbor Lantern library terrace reservation. I need to send the updated Harbor Lantern venue map to the volunteers by 2025-06-08."
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    },
+    "is_archived": false
+  },
+  {
+    "title": "Harbor Lantern · Volunteer handoff",
+    "conversation_id": "fictional-harbor-volunteers",
+    "id": "fictional-harbor-volunteers",
+    "create_time": 1749391200.0,
+    "update_time": 1749391380.0,
+    "current_node": "fictional-harbor-volunteers-3",
+    "mapping": {
+      "fictional-harbor-volunteers-root": {
+        "id": "fictional-harbor-volunteers-root",
+        "parent": null,
+        "children": [
+          "fictional-harbor-volunteers-1"
+        ],
+        "message": null
+      },
+      "fictional-harbor-volunteers-1": {
+        "id": "fictional-harbor-volunteers-1",
+        "parent": "fictional-harbor-volunteers-root",
+        "children": [
+          "fictional-harbor-volunteers-2"
+        ],
+        "message": {
+          "id": "fictional-harbor-volunteers-1",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1749391260.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "I sent the updated Harbor Lantern venue map to the volunteers. We decided Harbor Lantern check-in will start at 5:30 p.m. at the pier doors."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-volunteers-2": {
+        "id": "fictional-harbor-volunteers-2",
+        "parent": "fictional-harbor-volunteers-1",
+        "children": [
+          "fictional-harbor-volunteers-3"
+        ],
+        "message": {
+          "id": "fictional-harbor-volunteers-2",
+          "author": {
+            "role": "assistant",
+            "name": null
+          },
+          "create_time": 1749391320.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "# Volunteer handoff\n\n1. Put the sign-in sheet by the pier doors.\n2. Direct guests to the story table.\n3. Keep the side exit clear.\n\nThe venue map has already been emailed, according to your note."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-volunteers-3": {
+        "id": "fictional-harbor-volunteers-3",
+        "parent": "fictional-harbor-volunteers-2",
+        "children": [],
+        "message": {
+          "id": "fictional-harbor-volunteers-3",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1749391380.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "I need to collect the Harbor Lantern printed signs by 2025-06-10. Open question: Does the Harbor Lantern sound kit include a spare microphone cable?"
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    },
+    "is_archived": false
+  },
+  {
+    "title": "Harbor Lantern · Signs collected and sound check",
+    "conversation_id": "fictional-harbor-signs",
+    "id": "fictional-harbor-signs",
+    "create_time": 1749564000.0,
+    "update_time": 1749564120.0,
+    "current_node": "fictional-harbor-signs-2",
+    "mapping": {
+      "fictional-harbor-signs-root": {
+        "id": "fictional-harbor-signs-root",
+        "parent": null,
+        "children": [
+          "fictional-harbor-signs-1"
+        ],
+        "message": null
+      },
+      "fictional-harbor-signs-1": {
+        "id": "fictional-harbor-signs-1",
+        "parent": "fictional-harbor-signs-root",
+        "children": [
+          "fictional-harbor-signs-2"
+        ],
+        "message": {
+          "id": "fictional-harbor-signs-1",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1749564060.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "I collected the Harbor Lantern printed signs this afternoon. I still don't know whether the Harbor Lantern sound kit has a spare microphone cable. I need to ask the Harbor Lantern sound lead about a spare cable by 2025-06-12."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-signs-2": {
+        "id": "fictional-harbor-signs-2",
+        "parent": "fictional-harbor-signs-1",
+        "children": [],
+        "message": {
+          "id": "fictional-harbor-signs-2",
+          "author": {
+            "role": "assistant",
+            "name": null
+          },
+          "create_time": 1749564120.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "# Packing list\n\n**Ready**\n\n- Printed signs\n- Venue map\n\n**Check at sound setup**\n\n- Spare microphone cable\n\nUse `sound-check.txt` for a quick note:\n\n```text\nvolume: low\nspare cable: check with sound lead\n```"
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    },
+    "is_archived": false
+  },
+  {
+    "title": "Harbor Lantern · Attendance question",
+    "conversation_id": "fictional-harbor-tickets",
+    "id": "fictional-harbor-tickets",
+    "create_time": 1749736800.0,
+    "update_time": 1749736920.0,
+    "current_node": "fictional-harbor-tickets-2",
+    "mapping": {
+      "fictional-harbor-tickets-root": {
+        "id": "fictional-harbor-tickets-root",
+        "parent": null,
+        "children": [
+          "fictional-harbor-tickets-1"
+        ],
+        "message": null
+      },
+      "fictional-harbor-tickets-1": {
+        "id": "fictional-harbor-tickets-1",
+        "parent": "fictional-harbor-tickets-root",
+        "children": [
+          "fictional-harbor-tickets-2"
+        ],
+        "message": {
+          "id": "fictional-harbor-tickets-1",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1749736860.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "For Harbor Lantern, the venue email says 48 seats are available. We decided Harbor Lantern will be free and walk-in. I don't have a final attendance count."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-tickets-2": {
+        "id": "fictional-harbor-tickets-2",
+        "parent": "fictional-harbor-tickets-1",
+        "children": [],
+        "message": {
+          "id": "fictional-harbor-tickets-2",
+          "author": {
+            "role": "assistant",
+            "name": null
+          },
+          "create_time": 1749736920.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Keep **seating capacity** and **attendance** separate. The venue email gives a capacity. A sign-in sheet or a tally would be needed for attendance."
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    },
+    "is_archived": false
+  },
+  {
+    "title": "Harbor path bicycle route",
+    "conversation_id": "fictional-harbor-bike",
+    "id": "fictional-harbor-bike",
+    "create_time": 1749477600.0,
+    "update_time": 1749477720.0,
+    "current_node": "fictional-harbor-bike-2",
+    "mapping": {
+      "fictional-harbor-bike-root": {
+        "id": "fictional-harbor-bike-root",
+        "parent": null,
+        "children": [
+          "fictional-harbor-bike-1"
+        ],
+        "message": null
+      },
+      "fictional-harbor-bike-1": {
+        "id": "fictional-harbor-bike-1",
+        "parent": "fictional-harbor-bike-root",
+        "children": [
+          "fictional-harbor-bike-2"
+        ],
+        "message": {
+          "id": "fictional-harbor-bike-1",
+          "author": {
+            "role": "user",
+            "name": null
+          },
+          "create_time": 1749477660.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Can you compare two bicycle routes along the harbor path? I want fewer intersections."
+            ]
+          },
+          "metadata": {}
+        }
+      },
+      "fictional-harbor-bike-2": {
+        "id": "fictional-harbor-bike-2",
+        "parent": "fictional-harbor-bike-1",
+        "children": [],
+        "message": {
+          "id": "fictional-harbor-bike-2",
+          "author": {
+            "role": "assistant",
+            "name": null
+          },
+          "create_time": 1749477720.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Follow the water on the west side and leave the path at the market if you want fewer intersections."
+            ]
+          },
+          "metadata": {}
+        }
+      }
+    },
+    "is_archived": false
+  }
+]

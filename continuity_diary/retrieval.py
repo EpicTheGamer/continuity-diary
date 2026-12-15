@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+import json
 import re
 import sqlite3
 from .brain_dump import TABS
@@ -115,7 +116,7 @@ def search(db, snapshot, query, source='All', page=0, size=40):
             if name == ARCHIVE and db:
                 words = ' '.join(re.findall(r'[^\W_]+', query))
                 rows, total = search_conversations_page(
-                    db, words, offset=page*size, limit=size, strict=True, visible_only=True
+                    db, words, offset=page*size, limit=size, strict=True, visible_only=True, prefer_title=True
                 )
                 hits.extend(Hit(name, r.conversation_id, r.title, search_snippet_for_display(r),
                                 message_id=r.message_id) for r in rows)
@@ -141,6 +142,30 @@ def format_time(ts):
         return datetime.fromtimestamp(ts).astimezone().isoformat(timespec='minutes') if ts is not None else 'Unknown'
     except (ValueError, TypeError, OverflowError, OSError):
         return 'Unknown'
+
+
+def conversation_view(hit, db):
+    """Return reader metadata and original Markdown for the visible conversation."""
+    info = conversation_info(db, hit.key)
+    if info is None:
+        raise ValueError("Conversation no longer available.")
+    rows = get_transcript(db, hit.key)
+    raw = {row["message_id"]: row for row in rows}
+    visible = []
+    for turn in display_turns(rows):
+        if turn["kind"] != "message" or turn["role"] not in {"user", "assistant"}:
+            continue
+        message = raw[turn["message_id"]]
+        text = message["text"]
+        try:
+            content = json.loads(message["content_json"] or "{}")
+            parts = content.get("parts") if isinstance(content, dict) else None
+            if isinstance(parts, list) and all(isinstance(part, str) for part in parts):
+                text = "\n".join(parts)
+        except (ValueError, TypeError):
+            pass
+        visible.append((turn, text))
+    return info, visible
 
 
 def detail(hit, db, snapshot):

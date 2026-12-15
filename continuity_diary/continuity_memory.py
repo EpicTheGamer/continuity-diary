@@ -8,7 +8,7 @@ from .assistant_store import ACTIVE_EVENT, significant
 from .brain_sources import tokens
 
 KINDS = {
-    "complete": r"(?:I|we)\s+(?:already\s+)?(?:finished|completed|sent|submitted|paid|booked|called|ordered|emailed|attended|cancelled|canceled)\b|(?:done|completed|resolved|cancelled)\s*:",
+    "complete": r"(?:I|we)\s+(?:already\s+)?(?:finished|completed|sent|submitted|paid|booked|called|ordered|emailed|attended|collected|picked up|cancelled|canceled)\b|(?:done|completed|resolved|cancelled)\s*:",
     "correction": r"(?:correction|update)\s*:|actually[,\s]|we changed (?:the|our)\b|I changed my mind\b|.+\binstead of\b",
     "decision": r"(?:I|we)\s+(?:(?:have|just)\s+)?(?:decided|agreed|chose|settled on)\b|decision\s*:|(?:our|the agreed) plan is\b",
     "question": r"(?:open question|unresolved question|still need to decide|(?:I|we)\s+still (?:don't|do not) know)\b",
