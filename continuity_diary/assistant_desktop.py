@@ -32,7 +32,7 @@ def default_profile():
 
 def preferences(profile):
     defaults = {"engine": "Off", "model": "qwen2.5-coder:3b",
-                "models_path": str(Path.home() / "Downloads/Laptop_Local_Dev/models"),
+                "models_path": str(Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")),
                 "url": "http://127.0.0.1:1234/v1", "database": "assistant.sqlite3"}
     path = profile / "preferences.json"
     if path.is_file():

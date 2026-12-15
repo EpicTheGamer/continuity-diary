@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
+import os
 import sqlite3
 import shutil
 import time
+import tempfile
 import zlib
-from contextlib import closing
+from contextlib import closing, ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
+from zipfile import BadZipFile, ZipFile
 
 Progress = Callable[[str], None]
 
@@ -120,11 +124,10 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _sha256_file(path: Path) -> str:
+def _sha256_stream(f) -> str:
     h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
+    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+        h.update(chunk)
     return h.hexdigest()
 
 
@@ -274,23 +277,62 @@ def _bool_int(value: Any) -> int | None:
 
 
 def discover_files(source: Path) -> list[Path]:
-    if source.is_file():
+    if source.is_file() and source.suffix.lower() == ".json":
         return [source]
     files = sorted(source.glob("conversations-*.json"))
-    if not files:
-        legacy = source / "conversations.json"
-        if legacy.exists():
-            files = [legacy]
+    legacy = source / "conversations.json"
+    if legacy.is_file():
+        files.insert(0, legacy)
     return files
 
 
 def import_export(source: Path, db_path: Path, progress: Progress | None = None) -> ImportSummary:
     source = source.resolve()
     db_path = db_path.resolve()
-    files = discover_files(source)
-    if not files:
-        raise FileNotFoundError(f"No conversations-*.json or conversations.json found under {source}")
+    if source == db_path:
+        raise ValueError("Choose a separate SQLite archive file.")
+    if db_path.exists():
+        from .retrieval import validate_archive
+        validate_archive(db_path)
+    with ExitStack() as stack:
+        archive = None
+        if source.is_file() and source.suffix.lower() == ".zip":
+            try:
+                archive = stack.enter_context(ZipFile(source))
+            except BadZipFile as exc:
+                raise ValueError("This ZIP could not be opened. Check that the ChatGPT download finished.") from exc
+            files = sorted((item for item in archive.infolist() if not item.is_dir() and (
+                Path(item.filename).name == "conversations.json" or
+                Path(item.filename).match("conversations-*.json")
+            )), key=lambda item: item.filename)
+            if len({item.filename for item in files}) != len(files):
+                raise ValueError("The ZIP contains duplicate conversation member names.")
+        else:
+            files = discover_files(source)
+        if not files:
+            raise ValueError("No conversations.json or conversations-*.json found. Choose a ChatGPT export ZIP or its contents.")
+        return _import_parts(source, db_path, files, archive, progress)
 
+
+def create_archive(source: Path, target: Path, progress: Progress | None = None) -> ImportSummary:
+    """Publish a new archive only after the complete export has been processed."""
+    target = target.resolve()
+    if target.exists():
+        raise FileExistsError("That archive already exists. Open it, or choose a new name.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".continuity-import-", dir=target.parent) as folder:
+        staging = Path(folder) / "archive.sqlite3"
+        result = import_export(source, staging, progress)
+        if not result.conversations:
+            raise ValueError("No conversations were found in this export.")
+        if os.name == "nt":
+            os.rename(staging, target)
+        else:
+            os.link(staging, target)
+    return result
+
+
+def _import_parts(source, db_path, files, archive, progress):
     progress = progress or (lambda _: None)
     ancestor = next(parent for parent in db_path.parents if parent.is_dir())
     if shutil.disk_usage(ancestor).free < 3_000_000_000:
@@ -304,19 +346,37 @@ def import_export(source: Path, db_path: Path, progress: Progress | None = None)
     conn.commit()
 
     try:
-        for index, path in enumerate(files, start=1):
-            progress(f"[{index}/{len(files)}] Reading {path.name}…")
-            file_hash = _sha256_file(path)
-            stat = path.stat()
-            if shutil.disk_usage(ancestor).free < 3_000_000_000 + 5 * stat.st_size:
+        for index, part in enumerate(files, start=1):
+            if archive:
+                name = part.filename
+                identity = f"{source}!/{name}"
+                size = part.file_size
+                modified = source.stat().st_mtime_ns
+                open_part = lambda: archive.open(part)
+            else:
+                name, identity = part.name, str(part)
+                stat = part.stat()
+                size, modified = stat.st_size, stat.st_mtime_ns
+                open_part = lambda: part.open("rb")
+            progress(f"Importing conversation file {index} of {len(files)}…")
+            if size > 256 * 1024 * 1024:
+                raise ValueError("A conversation JSON file exceeds the 256 MiB per-file limit.")
+            if shutil.disk_usage(ancestor).free < 3_000_000_000 + 5 * size:
                 raise OSError("There is not enough space to import this chunk while keeping 3 GB free.")
-            with path.open("r", encoding="utf-8") as f:
-                payload = json.load(f)
+            try:
+                with open_part() as binary:
+                    file_hash = _sha256_stream(binary)
+                with open_part() as binary, io.TextIOWrapper(binary, encoding="utf-8-sig") as text:
+                    payload = json.load(text)
+            except (BadZipFile, RuntimeError, UnicodeError, json.JSONDecodeError) as exc:
+                raise ValueError(f"Conversation file {index} of {len(files)} could not be read. Check the export.") from exc
             if isinstance(payload, dict):
                 # Some export variants may wrap conversations in an object.
                 payload = payload.get("conversations", [payload])
-            if not isinstance(payload, list):
-                raise ValueError(f"Unexpected top-level JSON in {path.name}: {type(payload).__name__}")
+            if not isinstance(payload, list) or any(
+                not isinstance(item, dict) or not isinstance(item.get("mapping"), dict) for item in payload
+            ):
+                raise ValueError(f"Conversation file {index} of {len(files)} is not a supported ChatGPT export.")
 
             with conn:
                 conn.execute(
@@ -327,11 +387,11 @@ def import_export(source: Path, db_path: Path, progress: Progress | None = None)
                          mtime_ns=excluded.mtime_ns,
                          sha256=excluded.sha256,
                          imported_at=excluded.imported_at""",
-                    (str(path), stat.st_size, stat.st_mtime_ns, file_hash, time.time()),
+                    (identity, size, modified, file_hash, time.time()),
                 )
 
                 for conversation in payload:
-                    conv_row, messages = conversation_rows(conversation, path.name)
+                    conv_row, messages = conversation_rows(conversation, name)
                     cid = conv_row["conversation_id"]
                     prior = conn.execute(
                         "SELECT raw_sha256,update_time FROM conversations WHERE conversation_id=?", (cid,)
@@ -409,7 +469,7 @@ def import_export(source: Path, db_path: Path, progress: Progress | None = None)
                     summary.off_branch_messages += len(messages) - active_count
 
             summary.files += 1
-            progress(f"    Processed {len(payload):,} conversations from {path.name}")
+            progress(f"Processed {len(payload):,} conversations in file {index} of {len(files)}.")
 
         with conn:
             conn.execute(
@@ -456,7 +516,7 @@ def search(db_path: Path, query: str, limit: int = 20, active_only: bool = True)
                        snippet(message_fts,0,'[',']',' … ',24) AS snippet
                 FROM message_fts f
                 JOIN conversations c ON c.conversation_id=f.conversation_id
-                JOIN messages m ON m.message_id=f.message_id
+                JOIN messages m ON m.conversation_id=f.conversation_id AND m.message_id=f.message_id
                 WHERE message_fts MATCH ? {active_clause}
                 ORDER BY bm25(message_fts)
                 LIMIT ?""",
