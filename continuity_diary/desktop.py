@@ -22,11 +22,12 @@ from .importer import create_archive, import_export
 from .retrieval import ARCHIVE, SOURCES, Hit, conversation_view, detail, format_time, search, validate_archive
 from .reader_diagnostics import ReaderDiagnostics
 from .semantic_links import suggest_links
+from .topic_answer import answer_topic, export_answer, render_answer
 
 
 def default_settings():
     data = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share")
-    return data / "Continuity Diary" / "Archive" / "settings.json"
+    return data / "Continuity Diary" / "Continuity Reader" / "settings.json"
 
 
 class App(tk.Tk):
@@ -64,6 +65,10 @@ class App(tk.Tk):
         self.hits = {}
         self.selected = None
         self.brief = None
+        self.answer_subject = ""
+        self.answer_title = ""
+        self.current_answer = None
+        self.answer_partial = False
         self.evidence_drawn = False
         self.query = tk.StringVar()
         self.source = tk.StringVar(value="All")
@@ -115,6 +120,8 @@ class App(tk.Tk):
         self.find.pack(side="left")
         self.make_brief = ttk.Button(bar, text="Build brief", command=self.run_brief)
         self.make_brief.pack(side="left", padx=(8, 0))
+        self.ask = ttk.Button(bar, text="Ask archive", command=self.run_answer)
+        self.ask.pack(side="left", padx=(8, 0))
         self.bind("<Control-f>", lambda _: self.entry.focus_set())
         self.entry.bind("<Control-Return>", self._brief_shortcut)
 
@@ -140,15 +147,17 @@ class App(tk.Tk):
         self.tabs.pack(fill="both", expand=True)
         self.result_tab, self.reader = self._add_reader("Source context")
         self.brief_tab, self.brief_reader = self._add_reader("Continuity brief")
+        self.answer_tab, self.answer_reader = self._add_reader("Continuity answer")
         self.evidence_tab, self.evidence_reader = self._add_reader("Brief evidence")
         self.original_tab, self.original_reader = self._add_reader("Original text")
         self.tabs.tab(self.evidence_tab, state="disabled")
         self.tabs.tab(self.original_tab, state="disabled")
-        self.tabs.bind("<<NotebookTabChanged>>", self._ensure_evidence)
-        for reader in (self.reader, self.brief_reader, self.evidence_reader):
+        self.tabs.bind("<<NotebookTabChanged>>", self._tab_changed)
+        for reader in (self.reader, self.brief_reader, self.answer_reader, self.evidence_reader):
             markdown_view.configure(reader)
         self._text(self.reader, "Select a result to read the source and its provenance.")
         self._text(self.brief_reader, "Enter a topic and choose Build brief.")
+        self._text(self.answer_reader, "Ask a question to reconstruct decisions, next steps and uncertainty from the archive.")
 
         footer = ttk.Frame(self, padding=(16, 10))
         footer.pack(fill="x")
@@ -588,9 +597,10 @@ class App(tk.Tk):
                 done(value)
                 if operation == "search":
                     metrics["results"] = sum(value[1].values())
-                elif operation == "brief":
-                    metrics["results"] = sum(value.counts.values())
-                    metrics["entries"] = len(value.entries)
+                elif operation in {"brief", "answer"}:
+                    brief = value if operation == "brief" else value.brief
+                    metrics["results"] = sum(brief.counts.values())
+                    metrics["entries"] = len(brief.entries)
                 elif operation in {"open_archive", "import"}:
                     metrics["results"] = value if operation == "open_archive" else value[1]
             metrics["render_ms"] = round((time.perf_counter() - render_started) * 1000, 1)
@@ -629,7 +639,7 @@ class App(tk.Tk):
 
     def _controls(self):
         state = "disabled" if self.busy else "normal"
-        for widget in (self.import_button, self.open_db, self.open_demo, self.find, self.make_brief, self.entry):
+        for widget in (self.import_button, self.open_db, self.open_demo, self.find, self.make_brief, self.ask, self.entry):
             widget.configure(state=state)
         self.filter.configure(state="disabled" if self.busy else "readonly")
         if self.model_factory:
@@ -703,9 +713,14 @@ class App(tk.Tk):
 
     def _clear_brief(self):
         self.brief = None
+        self.answer_subject = ""
+        self.answer_title = ""
+        self.current_answer = None
+        self.answer_partial = False
         self.evidence_drawn = False
         self.tabs.tab(self.evidence_tab, state="disabled")
         self._text(self.brief_reader, "Enter a topic and choose Build brief.")
+        self._text(self.answer_reader, "Ask a question to reconstruct decisions, next steps and uncertainty from the archive.")
         self._text(self.evidence_reader, "")
         self.save_brief.configure(state="disabled")
 
@@ -785,23 +800,75 @@ class App(tk.Tk):
         metrics = {}
 
         def done(brief):
-            self.brief = brief
-            self.brief_archive = db
-            self.evidence_drawn = False
             if pending:
                 brief.notes.append(f"{pending} Brain Dump files were still loading when this brief started.")
             if failed:
                 brief.notes.append("Brain Dump files unavailable: " + ", ".join(path.name for path in failed))
-            self._text(self.brief_reader, render_overview(brief, markdown=True, native=True), markdown=True)
-            self.tabs.tab(self.evidence_tab, state="normal")
-            self._link_overview()
+            self._present_brief(brief, db)
+            self.current_answer = None
+            self._text(self.answer_reader, "Select Ask archive to compose an answer for this topic.")
             self.tabs.select(self.brief_tab)
-            self.save_brief.configure(state="normal")
             self.status.set(f"Brief ready · {len(brief.entries)} cited entries")
-            self._controls()
 
         self.submit(lambda: build_brief(db, brain, topic, continuity=self.continuity, timings=metrics),
                     done, "Building a brief from local sources…", operation="brief", metrics=metrics)
+
+    def _present_brief(self, brief, db):
+        self.brief = brief
+        self.brief_archive = db
+        self.evidence_drawn = False
+        self._text(self.brief_reader, render_overview(brief, markdown=True, native=True), markdown=True)
+        self.tabs.tab(self.evidence_tab, state="normal")
+        self._link_overview()
+        self.save_brief.configure(state="normal")
+        self._controls()
+
+    def run_answer(self):
+        if self.busy:
+            return
+        question = self.query.get().strip()
+        if not question:
+            self.status.set("Enter a question or topic for the archive.")
+            self.entry.focus_set()
+            return
+        db, brain, previous, named = self.db, self._loaded_sources(), self.answer_subject, self.answer_title
+        partial = bool(self.archive_error or self.archive_pending or self.pending or self.source_errors)
+        metrics = {}
+
+        def work():
+            answer = answer_topic(db, brain, question, previous=previous, previous_title=named,
+                                  continuity=self.continuity)
+            metrics.update(answer.timings)
+            return answer
+
+        def done(answer):
+            if answer.topic and answer.brief.entries:
+                self.answer_subject = answer.topic
+                self.answer_title = answer.named_title
+            self._present_brief(answer.brief, db)
+            self.current_answer = answer
+            self.answer_partial = partial
+            self._text(self.answer_reader, render_answer(answer, native=True) +
+                       ("\nSome selected sources could not be searched yet.\n" if partial else ""), markdown=True)
+            self._link_answer()
+            self.tabs.select(self.answer_tab)
+            self.status.set("Answer ready. Select a numbered source for the supporting evidence.")
+
+        self.submit(work, done, "Checking what the local records establish…", operation="answer", metrics=metrics)
+
+    def _link_answer(self):
+        view = self.answer_reader
+        for row, line in enumerate(view.get("1.0", "end-1c").splitlines(), 1):
+            ending = re.search(r"(?:\s+\[\d+\])+$", line)
+            if not ending:
+                continue
+            for match in re.finditer(r"\[(\d+)\]", ending[0]):
+                start = ending.start() + match.start()
+                tag = f"answer-ref-{row}-{start}"
+                mark = f"evidence-{match[1]}"
+                view.tag_configure(tag, foreground="#1c5f9a", underline=True)
+                view.tag_add(tag, f"{row}.{start}", f"{row}.{start+len(match[0])}")
+                view.tag_bind(tag, "<Button-1>", lambda _, target=mark: self._show_evidence(target))
 
     def _ensure_evidence(self, _=None):
         if self.brief is None or self.evidence_drawn or self.tabs.select() != str(self.evidence_tab):
@@ -811,6 +878,11 @@ class App(tk.Tk):
         self.evidence_drawn = True
         self.diagnostics.record("evidence", "ok", {"elapsed_ms": round((time.perf_counter()-started)*1000, 1),
                                                   "entries": len(self.brief.entries)})
+
+    def _tab_changed(self, _=None):
+        answer_visible = self.tabs.select() == str(self.answer_tab) and self.current_answer is not None
+        self.save_brief.configure(text="Export answer…" if answer_visible else "Export brief…")
+        self._ensure_evidence()
 
     def _draw_evidence(self, brief):
         view = self.evidence_reader
@@ -896,6 +968,16 @@ class App(tk.Tk):
 
     def save_current_brief(self):
         if not self.brief:
+            return
+        if self.tabs.select() == str(self.answer_tab) and self.current_answer is not None:
+            name = filedialog.asksaveasfilename(parent=self, defaultextension=".md",
+                                               initialfile="continuity-answer.md", filetypes=[("Markdown", "*.md")])
+            if name:
+                try:
+                    export_answer(self.current_answer, Path(name), partial=self.answer_partial)
+                    self.status.set(f"Exported {Path(name).name}")
+                except (OSError, ValueError) as exc:
+                    messagebox.showerror("Export failed", str(exc), parent=self)
             return
         name = filedialog.asksaveasfilename(
             parent=self, defaultextension=".md", initialfile="continuity-brief.md",

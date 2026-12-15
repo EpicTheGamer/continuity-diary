@@ -5,8 +5,9 @@ from pathlib import Path
 
 from . import __version__
 
-OPERATIONS = frozenset({"open_archive", "import", "search", "brief", "open_source", "evidence"})
-MEASUREMENTS = frozenset({"lookup_ms", "evidence_ms", "elapsed_ms", "worker_ms", "render_ms", "results", "entries"})
+OPERATIONS = frozenset({"open_archive", "import", "search", "brief", "answer", "open_source", "evidence"})
+MEASUREMENTS = frozenset({"lookup_ms", "evidence_ms", "routing_ms", "reconcile_ms", "elapsed_ms", "worker_ms",
+                          "render_ms", "results", "entries"})
 MAX_BYTES = 128 * 1024
 
 
