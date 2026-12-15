@@ -1,11 +1,11 @@
-# Third-party dependencies
+# Third-party notices
 
-No third-party source is bundled in this portfolio repository. These optional Python packages are installed separately:
+The verified Windows ZIP bundles the optional readers below with their license texts. This Git repository does not bundle their source. [requirements.txt](requirements.txt) lists the versions used for verification.
 
-| Dependency | Version | License listed in the upstream release |
+| Component | Version | License in the verified ZIP |
 | --- | --- | --- |
 | openpyxl | 3.1.5 | MIT |
-| et_xmlfile | 2.0.0 | MIT, with Python license notice |
-| pypdf | 6.21.4 | BSD-3-Clause |
+| et_xmlfile | 2.0.0 | MIT (Python notice also included) |
+| pypdf | 6.21.4 | BSD 3-Clause |
 
-The first-party source does not need these packages for the fictional no-model demo. They support XLSX/PDF inputs and the fixture suite. This notice does not license Continuity Diary itself.
+Python, Tk, and optional Ollama are not bundled. These notices do not license Continuity Diary itself.

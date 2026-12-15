@@ -1,16 +1,16 @@
-# Continuity Diary v0.16.1 verification
+# Continuity Diary v0.17.1 verification
 
-## Windows release evidence (December 15, 2026)
+Windows verification on December 15, 2026.
 
-- **95 tests passed** in the complete local release validation, including tests that use a private export kept outside this repository.
-- A fresh Windows profile imported a 30-conversation ZIP sample into SQLite and reopened it after restarting. This was a sample, not a full-account import benchmark.
-- Tested an existing archive read-only; its SHA-256 stayed unchanged. Correcting the search join to use the existing composite key cut a measured indexed query from about 105 seconds to about 37 milliseconds. This is one measured replay, not a general speed guarantee.
-- Two end-to-end Knowledge Reader brief replays took approximately 0.44 and 0.42 seconds on the same Windows setup. They cited three archived threads each and qualified current-state claims. Three additional source-backed holdouts and a missing-record control passed.
-- The native fictional walkthrough verified ZIP import, formatted evidence with original text retained, and source links. The local diagnostics record operation, outcome, timings and counts without queries, paths or conversation text.
-- The optional installed Ollama 3B model suggested three valid source links on fictional data. Suggestions do not change the archive or mark an obligation complete.
+| Release criterion | Verified result |
+| --- | --- |
+| Import history and reopen | The packaged launcher imported a ZIP containing 30 real conversations and reopened the saved SQLite archive after restart. Sample import and reopen took 261 ms and 176 ms. The source export and reopened archive hashes matched. |
+| Recover relevant discussions | A previously unused seed generated natural questions and expected evidence from the original active archive branches before launching the Reader. All eight native cases passed. |
+| Answer and cite | All six required source-backed claim occurrences were delivered with original-message citations, including a two-conversation answer and an indirect follow-up. A broad request offered cited thread choices. Ambiguous and unavailable requests preserved uncertainty. |
+| Render and export | The real-archive run verified on-screen answer formatting, source resolution, citation navigation, and answer-to-Markdown parity. The fictional packaged launcher independently reproduced the admission/capacity/turnout scenario and its export. |
+| Repeatable tests | All 101 tests passed in the complete local workspace. The separate package passed 96 screened tests with no private fixture configured. |
+| Privacy | Every bundled application, demo, test, and vendor file was selected from the verified release or earlier screened allowlist. No account exports, SQLite data, settings, credentials, model weights, or private diagnostics are included. |
 
-## Repository reproduction
+The new real-archive run used the ordinary Windows batch launcher and native Tk widgets. The automated runner supplied a temporary filename instead of driving the Windows Save dialog. It checked specific expected statements and their source messages. It did not score visual layout or open-ended semantic completeness. Timing describes one measured run and is not a general performance promise.
 
-The portfolio source and fictional export come from the verified release. No private exports, logs, settings, test inputs or model weights are included. The repository carries the self-contained fixtures, not the full private-release evidence. See the README for the demo and test commands. No continuous capture or automatic cross-device sync is claimed. No project license was added.
-
-A fresh, sanitized Windows handoff copy independently passed all **90 portfolio tests**, including the native Tk fictional demo. The full 95-test release run used additional local-only fixtures and is recorded separately above.
+Use the [fictional demo and test commands](README.md) to reproduce the public-facing workflow. The private inputs and real-archive reports are intentionally absent. The 96 screened tests were run with the optional readers available; see [requirements.txt](requirements.txt) for the versions.

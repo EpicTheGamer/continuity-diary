@@ -1,5 +1,5 @@
 # Usage and data boundaries
 
-Use [the README](../README.md) for the fictional first run, archive import and optional local-model controls. The fictional demo loads its included export into a separate temporary archive. A reader may explicitly use their own exported conversations; those files and the resulting SQLite database should remain outside the repository.
+Start with [the fictional demo and quick-start instructions](../README.md#try-the-fictional-demo). See [verification results](../VERIFICATION.md) for what was checked and [design notes](DESIGN.md) for how answers and sources are handled.
 
-See [verification](../VERIFICATION.md) for the native Windows checks and their limits. The previous v0.15.0 portfolio version remains in Git history. The development workspace and all prior local versions are separate from this repository.
+Keep personal exports, SQLite archives, settings, and diagnostics outside this repository. The fictional demo uses a separate temporary archive. Prior portfolio snapshots remain in Git history; the local development workspace is separate.
